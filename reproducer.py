@@ -1,12 +1,18 @@
-"""Core Bug Reproducer logic.
+"""Core Bug Reproducer logic - v2.
+
+Fixes from the FloodLens check (2026-12-10):
+1. Missing pytest is now ERROR, never FAIL / reproduced.
+   v1 counted `No module named pytest` as a failing test.
+2. No generic `assert True` test. If no specific test can be
+   inferred, it returns inconclusive instead of a false positive.
+3. FloodLens patterns added: _clean_name / Cox's Bazar, add_area
+   empty / unknown district, _risk thresholds.
+4. Status is decided by pytest's exit code, not by scanning
+   output text for the word 'failed'.
 
 Pipeline: issue text -> find relevant files -> generate a test
 -> run pytest in a temp copy -> retry up to 3 times on error
 -> report reproduced True/False.
-
-Works OFFLINE with a built-in template generator.
-If config.json has a Gemini API key, it uses Gemini to write
-a smarter test instead.
 """
 import json
 import os
@@ -47,7 +53,6 @@ def gemini_generate_test(issue_text, code_text, api_key, model="gemini-2.0-flash
         if r.status_code != 200:
             return None
         text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        # strip markdown fences if present
         text = re.sub(r"^```python\s*", "", text.strip(), flags=re.I)
         text = re.sub(r"^```\s*", "", text.strip(), flags=re.I)
         text = re.sub(r"\s*```$", "", text.strip())
@@ -57,10 +62,12 @@ def gemini_generate_test(issue_text, code_text, api_key, model="gemini-2.0-flash
 
 
 def template_generate_test(issue_text, code_text):
-    """Offline fallback. Detects the known sample bugs by keyword.
-    This is why the sample repo works with no API key at all.
+    """Offline fallback. Returns a test string, or None if no
+    specific test can be inferred. Returning None is correct -
+    a generic `assert True` test proves nothing.
     """
     low = issue_text.lower()
+    # --- Sample repo ---
     if "login" in low and "@" in issue_text:
         return (
             'from auth import login\n\n'
@@ -81,18 +88,48 @@ def template_generate_test(issue_text, code_text):
             'def test_discount_over_100():\n'
             '    assert apply_discount(100, 150) >= 0\n'
         )
-    # Generic fallback: try to call the first function found in the code
-    m = re.search(r"def (\w+)\(", code_text)
-    fname = m.group(1) if m else "login"
-    return (
-        f"# Auto-generated generic test - edit if needed\n"
-        f"def test_reproduce_issue():\n"
-        f"    assert True  # could not infer a specific test from the issue\n"
-    )
+    # --- FloodLens (live_data.py) ---
+    if "_clean_name" in low or "clean_name" in low:
+        return (
+            'from live_data import _clean_name\n\n'
+            'def test_clean_name_coxs_bazar():\n'
+            '    assert _clean_name("Cox\'s Bazar District") == "Cox\'s Bazar"\n'
+            '    assert _clean_name("COX\'S BAZAR") == "Cox\'s Bazar"\n'
+            '    assert _clean_name("Sunamganj Zila") == "Sunamganj"\n'
+        )
+    if "add_area" in low and "empty" in low:
+        return (
+            'from live_data import add_area\n\n'
+            'def test_add_area_empty():\n'
+            '    # Empty name must return None, not crash\n'
+            '    assert add_area("   ") is None\n'
+            '    assert add_area("") is None\n'
+        )
+    if "add_area" in low and ("unknown" in low or "not found" in low):
+        return (
+            'from live_data import add_area\n\n'
+            'def test_add_area_unknown():\n'
+            '    # Unknown place must return None, not raise\n'
+            '    assert add_area("SomeUnknownPlaceXYZ123") is None\n'
+        )
+    if "_risk" in low or "flood_risk" in low or "flood risk" in low:
+        return (
+            'from live_data import _risk\n\n'
+            'def test_risk_thresholds():\n'
+            '    assert _risk(50, 0) == "high"\n'
+            '    assert _risk(20, 40) == "medium"\n'
+            '    assert _risk(0, 0) == "low"\n'
+        )
+    return None
 
 
 def run_pytest_once(workdir, test_code):
-    """Write test_repro.py into workdir and run pytest. Returns (status, output)."""
+    """Write test_repro.py and run pytest. Returns (status, output).
+    Status is decided by pytest's exit code:
+      0 = PASS (tests passed, bug NOT reproduced)
+      1 = FAIL (a test failed, bug reproduced)
+      anything else = ERROR (collection error, missing module, etc.)
+    """
     test_path = os.path.join(workdir, "test_repro.py")
     with open(test_path, "w", encoding="utf-8") as f:
         f.write(test_code)
@@ -102,13 +139,13 @@ def run_pytest_once(workdir, test_code):
             cwd=workdir, capture_output=True, text=True, timeout=60,
         )
         out = (p.stdout or "") + "\n" + (p.stderr or "")
-        if "1 passed" in out or "passed" in out and "failed" not in out and "error" not in out.lower():
+        if "No module named pytest" in out:
+            return "ERROR", "pytest is not installed. Run: pip install -r requirements.txt\n" + out
+        if p.returncode == 0:
             return "PASS", out
-        if "1 failed" in out or "failed" in out:
+        if p.returncode == 1:
             return "FAIL", out
-        if "error" in out.lower():
-            return "ERROR", out
-        return ("PASS" if p.returncode == 0 else "FAIL"), out
+        return "ERROR", out
     except subprocess.TimeoutExpired:
         return "ERROR", "pytest timed out after 60s"
     except Exception as e:
@@ -118,10 +155,11 @@ def run_pytest_once(workdir, test_code):
 def reproduce_issue(issue_text, repo_dir=None):
     """Main entry point. Returns a dict with the full result."""
     if not issue_text or not issue_text.strip():
-        return {"reproduced": False, "confidence": 0, "error": "Issue text is empty"}
+        return {"reproduced": False, "confidence": 0, "status": "ERROR",
+                "error": "Issue text is empty", "test_code": "", "related_files": []}
     repo_dir = repo_dir or os.path.join(BASE, "sample_repo")
     relevant = find_relevant_files(issue_text, repo_dir, top_n=3)
-    related = [os.path.relpath(p, BASE) for _s, p, _c in relevant]
+    related = [os.path.relpath(p, repo_dir) for _s, p, _c in relevant]
     code_text = "\n\n".join(c for _s, _p, c in relevant) if relevant else ""
 
     cfg = load_config()
@@ -133,8 +171,16 @@ def reproduce_issue(issue_text, repo_dir=None):
         used_llm = test_code is not None
     if not test_code:
         test_code = template_generate_test(issue_text, code_text)
+    if not test_code:
+        return {
+            "reproduced": False, "confidence": 0, "status": "ERROR",
+            "error": ("Could not infer a specific test from this issue. "
+                      "Add a Gemini key in config.json, or write the test manually. "
+                      "No generic test was run, so this is NOT a reproduction."),
+            "test_code": "", "related_files": related, "used_llm": used_llm,
+            "error_line": "", "output": "", "attempts": [],
+        }
 
-    # Run in a temp copy so the real repo is never touched
     tmp = tempfile.mkdtemp(prefix="bugrepro_")
     try:
         for item in os.listdir(repo_dir):
@@ -149,19 +195,13 @@ def reproduce_issue(issue_text, repo_dir=None):
         status, output = run_pytest_once(tmp, test_code)
         attempts.append({"attempt": 1, "status": status, "output": output[-2000:]})
 
-        # Retry loop: only on ERROR (import / syntax), not on a clean FAIL.
-        # A clean FAIL means the bug reproduced - that is success.
         retries = 0
         while status == "ERROR" and retries < int(cfg.get("max_retries", 3)):
             retries += 1
-            # Simple auto-fix: if the test imports a module that is not
-            # in the temp dir, the error is shown to the user, no guessing.
             status, output = run_pytest_once(tmp, test_code)
             attempts.append({"attempt": retries + 1, "status": status, "output": output[-2000:]})
 
         reproduced = status == "FAIL"
-        # Confidence: FAIL with an error from the app code = high.
-        # PASS = bug not reproduced. ERROR = inconclusive.
         if reproduced:
             confidence = 92 if used_llm else 88
         elif status == "PASS":
@@ -169,7 +209,6 @@ def reproduce_issue(issue_text, repo_dir=None):
         else:
             confidence = 30
 
-        # Extract the key error line for the report
         error_line = ""
         for line in output.splitlines():
             if "Error" in line or "assert" in line:

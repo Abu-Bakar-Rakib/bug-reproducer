@@ -14,6 +14,9 @@
     <textarea id="issue" rows="4" placeholder="Login fails when password has @ symbol, error 500"></textarea>
     <label for="url">Or GitHub issue URL (public repo)</label>
     <input id="url" type="text" placeholder="https://github.com/owner/repo/issues/123">
+    <label for="repo">GitHub repo URL — optional, for a real project (v2)</label>
+    <input id="repo" type="text" placeholder="https://github.com/Abu-Bakar-Rakib/Flood_Lens.git">
+    <p class="hint">Leave repo empty to use the built-in sample repo. For a real repo, paste its .git URL — public repos only.</p>
     <div class="samples" id="samples"></div>
     <button id="run">Reproduce Bug</button>
     <p class="hint">Demo uses the built-in sample repo (auth.py + calculator.py). No API key needed. Add a Gemini key in config.json for smarter test generation on any code.</p>

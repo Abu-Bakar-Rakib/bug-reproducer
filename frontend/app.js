@@ -6,7 +6,7 @@ async function loadSamples() {
   d.samples.forEach(s => {
     const b = document.createElement('button');
     b.className = 'chip'; b.textContent = s.title;
-    b.onclick = () => { document.getElementById('issue').value = s.text; };
+    b.onclick = () => { document.getElementById('issue').value = s.text; if (s.repo_url) document.getElementById('repo').value = s.repo_url; };
     box.appendChild(b);
   });
 }
@@ -15,10 +15,11 @@ loadSamples();
 document.getElementById('run').onclick = async () => {
   const issue = document.getElementById('issue').value;
   const url = document.getElementById('url').value;
+  const repo = document.getElementById('repo').value;
   const btn = document.getElementById('run');
   btn.textContent = 'Reproducing...'; btn.disabled = true;
   try {
-    const r = await fetch('/api/reproduce', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({issue_text: issue, issue_url: url})});
+    const r = await fetch('/api/reproduce', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({issue_text: issue, issue_url: url, repo_url: repo})});
     const d = await r.json();
     const res = document.getElementById('result');
     res.style.display = 'block';
