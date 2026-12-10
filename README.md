@@ -9,6 +9,13 @@ Paste a GitHub issue, get a failing test that proves the bug is real.
 - Fixed: no generic `assert True` test - if no specific test can be inferred, it says so instead of lying
 - Eval: 7/7 (`python eval.py`)
 
+## v3 - Search-Engine-NLP support (2026-12-10)
+- Price parsing template: `QueryParser.extract_price` — shoes under 5k, saree above 2000, 128gb is not a price
+- Typo correction template: `QueryParser.correct_typos` — adydas -> adidas, shoos -> shoes, samsang -> samsung
+- Empty query template: `QueryParser.parse("")` must not crash
+- Eval: 10/10 (`python eval.py`, needs /tmp/search-engine-test cloned for the 3 Search-Engine cases)
+- Note: Search-Engine-NLP needs `pip install numpy pandas scipy` in the same venv, or its imports fail
+
 ## What it does
 1. Paste issue text, or a public GitHub issue URL
 2. It finds relevant files in the repo (keyword search, no heavy embeddings)

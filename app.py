@@ -31,6 +31,8 @@ SAMPLES = [
     {"title": "Discount over 100% gives negative price", "text": "apply_discount with percent 150 gives a negative price, should be 0"},
     {"title": "FloodLens: _clean_name Cox's Bazar", "text": "_clean_name mangles Cox's Bazar to Cox'S Bazar", "repo_url": "https://github.com/Abu-Bakar-Rakib/Flood_Lens.git"},
     {"title": "FloodLens: add_area empty name", "text": "add_area crashes when the district name is empty", "repo_url": "https://github.com/Abu-Bakar-Rakib/Flood_Lens.git"},
+    {"title": "Search-Engine: price under 5k", "text": "price parsing fails for shoes under 5k, should cap at 5000", "repo_url": "https://github.com/Abu-Bakar-Rakib/Search-Engine-NLP.git"},
+    {"title": "Search-Engine: typo adydas shoos", "text": "typo correction fails for adydas running shoos", "repo_url": "https://github.com/Abu-Bakar-Rakib/Search-Engine-NLP.git"},
 ]
 
 

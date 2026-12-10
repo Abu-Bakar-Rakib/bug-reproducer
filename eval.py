@@ -1,4 +1,4 @@
-"""Eval v2: 3 sample bugs + 3 FloodLens cases + 1 inconclusive case.
+"""Eval v3: 3 sample bugs + 3 FloodLens cases + 3 Search-Engine cases + 1 inconclusive case.
 Run: python eval.py   (no API key needed, offline template)
 FloodLens cases use the cloned repo in /tmp/floodlens-test if it
 exists, otherwise they are skipped. Clone it with:
@@ -16,6 +16,10 @@ CASES = [
     ("_clean_name mangles Cox's Bazar to Cox'S Bazar", "/tmp/floodlens-test", False),
     ("add_area crashes when the district name is empty", "/tmp/floodlens-test", False),
     ("_risk flood risk thresholds are wrong", "/tmp/floodlens-test", False),
+    # Search-Engine-NLP: these bugs are FIXED / handled, so NOT reproduced is correct.
+    ("price parsing fails for shoes under 5k, should cap at 5000", "/tmp/search-engine-test", False),
+    ("typo correction fails for adydas running shoos", "/tmp/search-engine-test", False),
+    ("search crashes on empty query", "/tmp/search-engine-test", False),
     # Unknown issue: must be inconclusive, NOT a false positive.
     ("something weird happens sometimes in the app", None, False),
 ]

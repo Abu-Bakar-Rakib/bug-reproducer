@@ -120,6 +120,35 @@ def template_generate_test(issue_text, code_text):
             '    assert _risk(20, 40) == "medium"\n'
             '    assert _risk(0, 0) == "low"\n'
         )
+    # --- Search-Engine-NLP (lite_search/nlp.py) ---
+    if "price" in low or "under 5k" in low or "taka" in low:
+        return (
+            'from lite_search.nlp import QueryParser\n\n'
+            'def test_price_parsing():\n'
+            '    qp = QueryParser()\n'
+            '    assert qp.extract_price(qp.normalize_text("shoes under 5k")[0])[1] == 5000.0\n'
+            '    assert qp.extract_price(qp.normalize_text("saree above 2000")[0])[0] == 2000.0\n'
+            '    assert qp.extract_price(qp.normalize_text("iphone 13 pro max 128gb")[0])[1] is None\n'
+        )
+    if "typo" in low or "correct_typos" in low or "adydas" in low or "shoos" in low:
+        return (
+            'from lite_search.nlp import QueryParser\n\n'
+            'def test_typo_correction():\n'
+            '    qp = QueryParser()\n'
+            '    text, corrections = qp.correct_typos("adydas running shoos")\n'
+            '    assert text == "adidas running shoes"\n'
+            '    text2, _ = qp.correct_typos("samsang mobail phon")\n'
+            '    assert text2 == "samsung mobile phone"\n'
+        )
+    if "empty" in low and ("query" in low or "search" in low):
+        return (
+            'from lite_search.nlp import QueryParser\n\n'
+            'def test_empty_query():\n'
+            '    # Empty query must not crash, it must return an empty intent\n'
+            '    qp = QueryParser()\n'
+            '    intent = qp.parse("")\n'
+            '    assert intent is not None\n'
+        )
     return None
 
 
