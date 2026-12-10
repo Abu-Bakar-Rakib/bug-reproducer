@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bug Reproducer</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><h1>🐞 Bug Reproducer</h1><p>Paste a GitHub issue, get a failing test that proves the bug is real.</p></header>
+<main>
+  <section class="card">
+    <label for="issue">GitHub issue text</label>
+    <textarea id="issue" rows="4" placeholder="Login fails when password has @ symbol, error 500"></textarea>
+    <label for="url">Or GitHub issue URL (public repo)</label>
+    <input id="url" type="text" placeholder="https://github.com/owner/repo/issues/123">
+    <div class="samples" id="samples"></div>
+    <button id="run">Reproduce Bug</button>
+    <p class="hint">Demo uses the built-in sample repo (auth.py + calculator.py). No API key needed. Add a Gemini key in config.json for smarter test generation on any code.</p>
+  </section>
+  <section class="card" id="result" style="display:none">
+    <h2 id="verdict"></h2>
+    <p id="meta"></p>
+    <h3>Generated test</h3>
+    <pre id="testcode"></pre>
+    <h3>Error</h3>
+    <pre id="err"></pre>
+    <h3>Full pytest output</h3>
+    <pre id="out"></pre>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

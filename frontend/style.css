@@ -1,0 +1,10 @@
+body{font-family:system-ui,sans-serif;background:#f4f6f8;color:#111;margin:0}
+header{background:#0b3d5c;color:#fff;padding:24px;text-align:center}
+main{max-width:800px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border-radius:10px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+label{font-weight:700;display:block;margin:12px 0 6px}
+textarea,input{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:15px;box-sizing:border-box}
+button#run{background:#0b3d5c;color:#fff;border:0;padding:12px 22px;border-radius:8px;font-size:16px;cursor:pointer;margin-top:14px}
+.chip{background:#e3f2fd;border:1px solid #90caf9;border-radius:20px;padding:6px 12px;margin:4px;cursor:pointer}
+.hint{color:#666;font-size:13px}
+pre{background:#111;color:#d6ffd6;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
