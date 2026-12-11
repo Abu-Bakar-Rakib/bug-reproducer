@@ -1,6 +1,6 @@
 # Bug Reproducer
 
-Paste a GitHub issue, get a failing test that proves the bug is real.
+Paste a GitHub issue from your repo, get a failing test that proves the bug is real.
 
 ## v2 - works on real projects (2026-12-10)
 - Repo URL input + auto-clone: paste any public repo `.git` URL, e.g. FloodLens
@@ -68,3 +68,4 @@ Without a key, it still works on the sample repo using the offline template.
 - Docker sandbox instead of a temp folder
 - JavaScript / Jest support, not just Python / pytest
 - Auto-fix suggestion: ask the LLM to propose a patch after reproduction
+- anyone can contribute
